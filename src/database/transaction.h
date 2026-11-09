@@ -5,12 +5,12 @@
 using namespace std;
 
 struct Transaction {
-    int id;
-    string date;
-    string type;
-    string category;
-    long long amount;
-    string note;
+    int id;            // nomor urut transaksi (diisi otomatis oleh database nanti)
+    string date;       // tanggal
+    string type;       // jenis masuk atau keluar
+    string category;   // kategori
+    long long amount;  // nominal
+    string note;       // catatan
 
 };
 
