@@ -21,4 +21,13 @@ vector<Transaction> getAllTransactions();
 // Menghitung saldo = total pemasukan - total pengeluaran
 long long getBalance();
 
+// Satu baris ringkasan: nama kategori dan total pengeluarannya
+struct CategoryTotal {
+    string category;   // contoh: "makan"
+    long long total;   // total pengeluaran kategori itu
+};
+
+// Mengambil total pengeluaran per kategori (urut dari yang terbesar)
+vector<CategoryTotal> getTotalByCategory();
+
 #endif

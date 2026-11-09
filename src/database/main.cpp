@@ -33,6 +33,13 @@ int main() {
     cout << "========================" << endl;
     cout << "Saldo: Rp" << getBalance() << endl;
 
+    // Tampilkan total pengeluaran per kategori
+    cout << "=== Pengeluaran per Kategori ===" << endl;
+    vector<CategoryTotal> ringkasan = getTotalByCategory();
+    for (int i = 0; i < ringkasan.size(); i++) {
+        cout << ringkasan[i].category << ": Rp" << ringkasan[i].total << endl;
+    }
+    
     // 6. Tutup database
     closeDatabase();
     return 0;

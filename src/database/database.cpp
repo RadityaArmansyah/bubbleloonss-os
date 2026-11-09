@@ -135,3 +135,32 @@ long long getBalance() {
     sqlite3_finalize(perintah);
     return saldo;
 }
+
+vector<CategoryTotal> getTotalByCategory() {
+    vector<CategoryTotal> hasilAkhir;  // wadah kosong untuk menampung hasil
+
+    // Hanya pengeluaran ("keluar"), dikelompokkan per kategori
+    const char* sql =
+        "SELECT category, SUM(amount) FROM transactions "
+        "WHERE type = 'keluar' "
+        "GROUP BY category "
+        "ORDER BY SUM(amount) DESC;";
+
+    sqlite3_stmt* perintah = nullptr;
+    int hasil = sqlite3_prepare_v2(db, sql, -1, &perintah, nullptr);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal menyiapkan perintah: " << sqlite3_errmsg(db) << endl;
+        return hasilAkhir;
+    }
+
+    // Tiap baris hasil = satu kategori beserta totalnya
+    while (sqlite3_step(perintah) == SQLITE_ROW) {
+        CategoryTotal c;
+        c.category = (const char*)sqlite3_column_text(perintah, 0);
+        c.total = sqlite3_column_int64(perintah, 1);
+        hasilAkhir.push_back(c);
+    }
+
+    sqlite3_finalize(perintah);
+    return hasilAkhir;
+}
