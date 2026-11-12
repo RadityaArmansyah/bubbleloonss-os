@@ -1,6 +1,7 @@
 #include "database.h"
 #include <sqlite3.h>
 #include <iostream>
+#include <cstdlib>
 using namespace std;
 
 // "kabel pengubung ke database, nullptr artinya balum terhubung"
@@ -14,7 +15,9 @@ bool openDatabase(const string& fileName) {
         return false;
     }
 
-    // Perintah SQL untuk membuat tabel transaksi jika belum ada
+sqlite3_busy_timeout(db, 3000);   //kalau database sedang digunakan, tunggu sampai 3 detik    
+    
+// Perintah SQL untuk membuat tabel transaksi jika belum ada
     const char* sql =
         "CREATE TABLE IF NOT EXISTS transactions ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -164,3 +167,11 @@ vector<CategoryTotal> getTotalByCategory() {
     sqlite3_finalize(perintah);
     return hasilAkhir;
 }
+
+string getDatabasePath() {
+    const char* home = getenv("HOME");
+    if (home == nullptr) {
+        return "bubbleloons.db"; // cadangan kalau folder home tidak ditemukan
+    }
+    return string(home) + "/bubbleloons.db";
+    }

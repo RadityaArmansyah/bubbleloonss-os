@@ -30,4 +30,6 @@ struct CategoryTotal {
 // Mengambil total pengeluaran per kategori (urut dari yang terbesar)
 vector<CategoryTotal> getTotalByCategory();
 
+string getDatabasePath();
+
 #endif

@@ -5,7 +5,7 @@ using namespace std;
 
 int main() {
     // 1. Buka database (file bubbleloons.db akan dibuat otomatis)
-    if (!openDatabase("bubbleloons.db")) {
+    if (!openDatabase(getDatabasePath())) {
         cout << "Program berhenti karena database gagal dibuka." << endl;
         return 1;
     }
