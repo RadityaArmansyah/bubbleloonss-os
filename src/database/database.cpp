@@ -1,0 +1,166 @@
+#include "database.h"
+#include <sqlite3.h>
+#include <iostream>
+using namespace std;
+
+// "kabel pengubung ke database, nullptr artinya balum terhubung"
+static sqlite3* db = nullptr;
+
+bool openDatabase(const string& fileName) {
+    // buka file datababse (kalau belum ada, otomatis dibuat)
+    int hasil = sqlite3_open(fileName.c_str(), &db);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal membuka database: " << sqlite3_errmsg(db) << endl;
+        return false;
+    }
+
+    // Perintah SQL untuk membuat tabel transaksi jika belum ada
+    const char* sql =
+        "CREATE TABLE IF NOT EXISTS transactions ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        "date TEXT NOT NULL,"
+        "type TEXT NOT NULL,"
+        "category TEXT NOT NULL,"
+        "amount INTEGER NOT NULL,"
+        "note TEXT"
+        ");";
+        
+    char* pesanError = nullptr;
+    hasil = sqlite3_exec(db, sql, nullptr,  nullptr, &pesanError);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal membuat tabel: " << pesanError << endl;
+        sqlite3_free(pesanError);
+        return false;
+    } 
+        
+    return true;
+}
+
+void closeDatabase() {
+    if (db != nullptr) {
+        sqlite3_close(db);
+        db = nullptr;
+    }
+}
+
+bool addTransaction(const Transaction& t) {
+    // 1. Siapkan perintah SQL. Tanda ? adalah "tempat kosong" yang diisi nanti
+    const char* sql =
+        "INSERT INTO transactions (date, type, category, amount, note) "
+        "VALUES (?, ?, ?, ?, ?);";
+
+    sqlite3_stmt* perintah = nullptr;
+    int hasil = sqlite3_prepare_v2(db, sql, -1, &perintah, nullptr);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal menyiapkan perintah: " << sqlite3_errmsg(db) << endl;
+        return false;
+    }
+
+    // 2. Isi tanda ? sesuai urutan (nomor 1 sampai 5)
+    sqlite3_bind_text(perintah, 1, t.date.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(perintah, 2, t.type.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(perintah, 3, t.category.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int64(perintah, 4, t.amount);
+    sqlite3_bind_text(perintah, 5, t.note.c_str(), -1, SQLITE_TRANSIENT);
+
+    // 3. Jalankan perintah
+    hasil = sqlite3_step(perintah);
+
+    // 4. Bersihkan perintah yang sudah dipakai
+    sqlite3_finalize(perintah);
+
+    if (hasil != SQLITE_DONE) {
+        cout << "Gagal menyimpan transaksi: " << sqlite3_errmsg(db) << endl;
+        return false;
+    }
+    return true;
+}
+
+vector<Transaction> getAllTransactions() {
+    vector<Transaction> daftar;  // wadah kosong untuk menampung hasil
+
+    const char* sql =
+        "SELECT id, date, type, category, amount, note "
+        "FROM transactions ORDER BY id;";
+
+    sqlite3_stmt* perintah = nullptr;
+    int hasil = sqlite3_prepare_v2(db, sql, -1, &perintah, nullptr);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal menyiapkan perintah: " << sqlite3_errmsg(db) << endl;
+        return daftar;
+    }
+
+    // Setiap kali step mengembalikan SQLITE_ROW, artinya ada satu baris data
+    while (sqlite3_step(perintah) == SQLITE_ROW) {
+        Transaction t;
+        t.id = sqlite3_column_int(perintah, 0);
+        t.date = (const char*)sqlite3_column_text(perintah, 1);
+        t.type = (const char*)sqlite3_column_text(perintah, 2);
+        t.category = (const char*)sqlite3_column_text(perintah, 3);
+        t.amount = sqlite3_column_int64(perintah, 4);
+
+        // Kolom catatan boleh kosong, jadi dicek dulu
+        const char* catatan = (const char*)sqlite3_column_text(perintah, 5);
+        if (catatan != nullptr) {
+            t.note = catatan;
+        } else {
+            t.note = "";
+        }
+
+        daftar.push_back(t);  // masukkan ke daftar
+    }
+
+    sqlite3_finalize(perintah);
+    return daftar;
+}
+
+long long getBalance() {
+    // Pemasukan dijumlahkan (+), pengeluaran dikurangkan (-)
+    const char* sql =
+        "SELECT COALESCE(SUM(CASE WHEN type = 'masuk' "
+        "THEN amount ELSE -amount END), 0) FROM transactions;";
+
+    sqlite3_stmt* perintah = nullptr;
+    int hasil = sqlite3_prepare_v2(db, sql, -1, &perintah, nullptr);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal menyiapkan perintah: " << sqlite3_errmsg(db) << endl;
+        return 0;
+    }
+
+    long long saldo = 0;
+    if (sqlite3_step(perintah) == SQLITE_ROW) {
+        saldo = sqlite3_column_int64(perintah, 0);
+    }
+
+    sqlite3_finalize(perintah);
+    return saldo;
+}
+
+vector<CategoryTotal> getTotalByCategory() {
+    vector<CategoryTotal> hasilAkhir;  // wadah kosong untuk menampung hasil
+
+    // Hanya pengeluaran ("keluar"), dikelompokkan per kategori
+    const char* sql =
+        "SELECT category, SUM(amount) FROM transactions "
+        "WHERE type = 'keluar' "
+        "GROUP BY category "
+        "ORDER BY SUM(amount) DESC;";
+
+    sqlite3_stmt* perintah = nullptr;
+    int hasil = sqlite3_prepare_v2(db, sql, -1, &perintah, nullptr);
+    if (hasil != SQLITE_OK) {
+        cout << "Gagal menyiapkan perintah: " << sqlite3_errmsg(db) << endl;
+        return hasilAkhir;
+    }
+
+    // Tiap baris hasil = satu kategori beserta totalnya
+    while (sqlite3_step(perintah) == SQLITE_ROW) {
+        CategoryTotal c;
+        c.category = (const char*)sqlite3_column_text(perintah, 0);
+        c.total = sqlite3_column_int64(perintah, 1);
+        hasilAkhir.push_back(c);
+    }
+
+    sqlite3_finalize(perintah);
+    return hasilAkhir;
+}

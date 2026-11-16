@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/carrys/bubbleloonss-os/src/bubble_widget/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

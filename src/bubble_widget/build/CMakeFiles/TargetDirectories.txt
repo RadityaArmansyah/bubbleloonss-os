@@ -1,0 +1,5 @@
+/home/carrys/bubbleloonss-os/src/bubble_widget/build/CMakeFiles/bubble_widget.dir
+/home/carrys/bubbleloonss-os/src/bubble_widget/build/CMakeFiles/edit_cache.dir
+/home/carrys/bubbleloonss-os/src/bubble_widget/build/CMakeFiles/rebuild_cache.dir
+/home/carrys/bubbleloonss-os/src/bubble_widget/build/CMakeFiles/bubble_widget_autogen_timestamp_deps.dir
+/home/carrys/bubbleloonss-os/src/bubble_widget/build/CMakeFiles/bubble_widget_autogen.dir

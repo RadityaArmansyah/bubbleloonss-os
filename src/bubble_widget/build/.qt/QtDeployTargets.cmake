@@ -1,0 +1,2 @@
+set(__QT_DEPLOY_TARGET_bubble_widget_FILE /home/carrys/bubbleloonss-os/src/bubble_widget/build/bubble_widget)
+set(__QT_DEPLOY_TARGET_bubble_widget_TYPE EXECUTABLE)
