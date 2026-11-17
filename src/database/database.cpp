@@ -1,4 +1,4 @@
-#include "database.h"
+ #include "database.h"
 #include <sqlite3.h>
 #include <iostream>
 #include <cstdlib>
@@ -47,6 +47,18 @@ void closeDatabase() {
 }
 
 bool addTransaction(const Transaction& t) {
+        // Aturan: nominal harus positif
+    if (t.amount <= 0) {
+        cout << "Gagal: nominal harus lebih dari 0." << endl;
+        return false;
+    }
+
+    // Aturan: pengeluaran tidak boleh melebihi saldo (saldo tidak boleh minus)
+    if (t.type == "keluar" && t.amount > getBalance()) {
+        cout << "Gagal: saldo tidak cukup untuk pengeluaran ini." << endl;
+        return false;
+    }
+    
     // 1. Siapkan perintah SQL. Tanda ? adalah "tempat kosong" yang diisi nanti
     const char* sql =
         "INSERT INTO transactions (date, type, category, amount, note) "
