@@ -2,3 +2,4 @@
 *.db
 bubbleloons_db
 /app
+src/bubble_widget/build/

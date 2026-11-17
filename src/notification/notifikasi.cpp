@@ -19,12 +19,12 @@ int main() {
 
     // 3. Susun isi pesan notifikasi
     string judul = "Pengingat Keuangan Harian - Bubbleloons OS";
-    string pesan = "Jangan lupa catat transaksimu hari ini!\\n";
+    string pesan = "Jangan lupa catat transaksimu hari ini!\n";
     pesan += "Saldo saat ini: Rp" + to_string(saldo);
 
     if (!kategoriList.empty()) {
         // Data sudah terurut dari yang terbesar
-        pesan += "\\nPengeluaran terbesar: " + kategoriList[0].category +
+        pesan += "\nPengeluaran terbesar: " + kategoriList[0].category +
                  " (Rp" + to_string(kategoriList[0].total) + ")";
     }
 
