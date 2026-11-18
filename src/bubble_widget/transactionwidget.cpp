@@ -3,7 +3,8 @@
 #include "adjustsaldo.h"
 #include "transactionform.h"
 #include "historypage.h"
-
+#include <QProcess>
+#include <QFile>
 #include <QPainter>
 #include <QLinearGradient>
 #include <QVBoxLayout>
@@ -445,6 +446,11 @@ void TransactionWidget::onTransactionSubmitted(long long amount,
         return;
     }
 
+    if (QFile::exists("/usr/local/bin/notifikasi")) {
+        QProcess::startDetached("/usr/local/bin/notifikasi", QStringList());
+    } else if (QFile::exists("/tmp/notifikasi")) {
+        QProcess::startDetached("/tmp/notifikasi", QStringList());
+    }
     
     formPage->clearInput();
     refreshDashboard();
@@ -487,8 +493,7 @@ void TransactionWidget::refreshDashboard()
     const vector<Transaction> all = getAllTransactions();
 
     for (const Transaction &t : all) {
-        if (t.category == KATEGORI_SALDO_AWAL ||
-            t.category == KATEGORI_PENYESUAIAN) {
+        if (t.category == KATEGORI_SALDO_AWAL) {
             continue;
         }
 

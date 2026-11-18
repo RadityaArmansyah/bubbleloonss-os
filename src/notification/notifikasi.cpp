@@ -8,7 +8,7 @@ using namespace std;
 
 int main() {
     // 1. Buka database (pastikan dijalankan dari direktori yang sama dengan modul lain)
-    if (!openDatabase("bubbleloons.db")) {
+    if (!openDatabase(getDatabasePath())) {
         cerr << "Gagal membuka database bubbleloons.db" << endl;
         return 1;
     }
@@ -29,7 +29,7 @@ int main() {
     }
 
     // 4. Kirim notifikasi ke desktop Ubuntu menggunakan notify-send
-    string perintahNotif = "notify-send -u normal \"" + judul + "\" \"" + pesan + "\"";
+    string perintahNotif = "notify-send -a \"Bubbleloons OS\" -u normal -i dialog-information -- \"" + judul + "\" \"" + pesan + "\"";
     int status = system(perintahNotif.c_str());
 
     if (status != 0) {

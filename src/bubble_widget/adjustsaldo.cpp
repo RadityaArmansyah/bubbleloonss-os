@@ -17,8 +17,7 @@ AdjustSaldo::AdjustSaldo(QWidget *parent)
     title->setObjectName("adjTitle");
 
     QLabel *subtitle = new QLabel(
-        "Tambahkan saldo secara manual. Ini tidak dihitung sebagai "
-        "pemasukan."
+        "Tambahkan saldo secara manual."
     );
     subtitle->setObjectName("adjSubtitle");
     subtitle->setWordWrap(true);

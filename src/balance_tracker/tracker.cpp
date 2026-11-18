@@ -25,7 +25,7 @@ string formatRupiah(long long amount) {
 
 int main() {
     // 1. Buka koneksi database
-    if (!openDatabase("bubbleloons.db")) {
+    if (!openDatabase(getDatabasePath())) {
         cerr << "Gagal membuka database bubbleloons.db!" << endl;
         return 1;
     }
