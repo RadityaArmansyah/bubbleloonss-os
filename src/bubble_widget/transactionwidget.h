@@ -16,6 +16,9 @@ class TransactionWidget : public QWidget
 {
     Q_OBJECT
 
+signals:
+    void openDesktopRequested();
+
 public:
     explicit TransactionWidget(QWidget *parent = nullptr);
 

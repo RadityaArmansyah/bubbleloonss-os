@@ -7,34 +7,32 @@
 
 class QMouseEvent;
 class QPaintEvent;
+class QContextMenuEvent;
 
 class Bubble : public QWidget
 {
+    Q_OBJECT
+
 public:
     explicit Bubble(QWidget *parent = nullptr);
 
     void openPanel();
 
-protected:
-    // Menggambar tampilan bubble
-    void paintEvent(QPaintEvent *event) override;
+signals:
+    void openDesktopRequested();
 
-    // Mengatur interaksi mouse
+protected:
+    void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
 
 private:
-    // Posisi mouse ketika tombol ditekan
     QPoint pressPosition;
-
-    // Status apakah bubble sedang digeser
     bool dragging = false;
-
-    // Menyimpan panel yang sedang terbuka
     QPointer<QWidget> miniWindow;
 
-    // Membuka atau menutup panel
     void toggleMiniWindow();
 };
 

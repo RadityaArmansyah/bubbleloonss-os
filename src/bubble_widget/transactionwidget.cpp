@@ -58,6 +58,13 @@ TransactionWidget::TransactionWidget(QWidget *parent)
     QLabel *title = new QLabel("BUBBLELOONSS");
     title->setObjectName("title");
 
+    QPushButton *desktopButton = new QPushButton("⛶");
+    desktopButton->setObjectName("closeButton");
+    desktopButton->setToolTip("Buka Dashboard Desktop");
+    desktopButton->setFixedSize(30, 30);
+    desktopButton->setCursor(Qt::PointingHandCursor);
+    connect(desktopButton, &QPushButton::clicked, this, &TransactionWidget::openDesktopRequested);
+
     QPushButton *closeButton = new QPushButton("X");
     closeButton->setObjectName("closeButton");
     closeButton->setFixedSize(30, 30);
@@ -65,6 +72,8 @@ TransactionWidget::TransactionWidget(QWidget *parent)
 
     headerLayout->addWidget(title);
     headerLayout->addStretch();
+    headerLayout->addWidget(desktopButton);
+    headerLayout->addSpacing(6);
     headerLayout->addWidget(closeButton);
 
     pages = new QStackedWidget();

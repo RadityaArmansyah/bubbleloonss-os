@@ -3,6 +3,8 @@
 
 #include <QPainter>
 #include <QMouseEvent>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QPixmap>
 #include <QCoreApplication>
 #include <QScreen>
@@ -10,7 +12,6 @@
 #include <QWindow>
 #include <QApplication>
 
-// Konstruktor bubble
 Bubble::Bubble(QWidget *parent)
     : QWidget(parent)
 {
@@ -23,14 +24,11 @@ Bubble::Bubble(QWidget *parent)
     );
 
     setAttribute(Qt::WA_TranslucentBackground);
-
     setCursor(Qt::OpenHandCursor);
 
     QScreen *screen = QGuiApplication::primaryScreen();
-
     if (screen) {
         QRect area = screen->availableGeometry();
-
         move(
             area.right() - width() - 25,
             area.top() + 100
@@ -38,23 +36,18 @@ Bubble::Bubble(QWidget *parent)
     }
 }
 
-// Menggambar bubble
 void Bubble::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
 
     QPainter painter(this);
-
     painter.setRenderHint(QPainter::Antialiasing);
 
     painter.setBrush(Qt::white);
     painter.setPen(Qt::NoPen);
-
     painter.drawEllipse(rect());
 
-    QString logoPath =
-        QCoreApplication::applicationDirPath() + "/logo.png";
-
+    QString logoPath = QCoreApplication::applicationDirPath() + "/logo.png";
     QPixmap logo(logoPath);
 
     if (!logo.isNull()) {
@@ -67,22 +60,16 @@ void Bubble::paintEvent(QPaintEvent *event)
 
         int x = (width() - scaledLogo.width()) / 2;
         int y = (height() - scaledLogo.height()) / 2;
-
         painter.drawPixmap(x, y, scaledLogo);
     }
 }
 
-// Saat mouse ditekan
 void Bubble::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton) {
-
         pressPosition = event->globalPosition().toPoint();
-
         dragging = false;
-
         setCursor(Qt::ClosedHandCursor);
-
         event->accept();
         return;
     }
@@ -90,25 +77,15 @@ void Bubble::mousePressEvent(QMouseEvent *event)
     QWidget::mousePressEvent(event);
 }
 
-// Saat mouse digerakkan
 void Bubble::mouseMoveEvent(QMouseEvent *event)
 {
     if (event->buttons() & Qt::LeftButton) {
+        QPoint currentPosition = event->globalPosition().toPoint();
+        int distance = (currentPosition - pressPosition).manhattanLength();
 
-        QPoint currentPosition =
-            event->globalPosition().toPoint();
-
-        int distance =
-            (currentPosition - pressPosition).manhattanLength();
-
-        // Mulai drag jika mouse bergerak lebih dari 5 pixel
         if (!dragging && distance > 5) {
-
             if (windowHandle()) {
-
-                bool success =
-                    windowHandle()->startSystemMove();
-
+                bool success = windowHandle()->startSystemMove();
                 if (success) {
                     dragging = true;
                 }
@@ -122,20 +99,16 @@ void Bubble::mouseMoveEvent(QMouseEvent *event)
     QWidget::mouseMoveEvent(event);
 }
 
-// Saat mouse dilepaskan
 void Bubble::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton) {
-
         setCursor(Qt::OpenHandCursor);
 
-        // Jika tidak terjadi drag, anggap sebagai klik
         if (!dragging) {
             toggleMiniWindow();
         }
 
         dragging = false;
-
         event->accept();
         return;
     }
@@ -143,26 +116,47 @@ void Bubble::mouseReleaseEvent(QMouseEvent *event)
     QWidget::mouseReleaseEvent(event);
 }
 
-// Membuka panel jika belum terbuka
+void Bubble::contextMenuEvent(QContextMenuEvent *event)
+{
+    QMenu menu(this);
+    menu.setStyleSheet(
+        "QMenu { background-color: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 8px; padding: 4px; }"
+        "QMenu::item { padding: 6px 14px; border-radius: 6px; }"
+        "QMenu::item:selected { background-color: #0284C7; }"
+    );
+
+    QAction *actDesktop = menu.addAction("Buka Dashboard Desktop");
+    QAction *actPanel = menu.addAction("Buka Panel Cepat");
+
+    QAction *chosen = menu.exec(event->globalPos());
+    if (chosen == actDesktop) {
+        if (miniWindow && miniWindow->isVisible()) {
+            miniWindow->close();
+        }
+        emit openDesktopRequested();
+    } else if (chosen == actPanel) {
+        openPanel();
+    }
+}
+
 void Bubble::openPanel()
 {
-    // Sudah terbuka: tidak perlu membuat lagi.
     if (miniWindow && miniWindow->isVisible()) {
         return;
     }
 
-    // Bubble dijadikan "induk" supaya popup punya pegangan di Wayland.
     TransactionWidget *window = new TransactionWidget(this);
+    connect(window, &TransactionWidget::openDesktopRequested, this, [this, window]() {
+        window->close();
+        emit openDesktopRequested();
+    });
 
     miniWindow = window;
-
     window->showNextTo(this);
 }
 
-// Membuka dan menutup panel saat bubble diklik
 void Bubble::toggleMiniWindow()
 {
-    // Jika panel sedang terbuka, tutup
     if (miniWindow && miniWindow->isVisible()) {
         miniWindow->close();
         return;

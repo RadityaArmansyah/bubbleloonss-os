@@ -14,6 +14,8 @@ qt_add_executable(bubble_widget
     main.cpp
     bubble.h
     bubble.cpp
+    mainwindow.h
+    mainwindow.cpp
     transactionwidget.h
     transactionwidget.cpp
     setupsaldo.h
@@ -25,9 +27,6 @@ qt_add_executable(bubble_widget
     historypage.h
     historypage.cpp
 
-    # Modul database milik tim (tidak diubah).
-    # tracker.cpp dan notifikasi.cpp TIDAK dimasukkan karena
-    # keduanya punya main() sendiri.
     ../database/database.h
     ../database/database.cpp
     ../database/transaction.h
