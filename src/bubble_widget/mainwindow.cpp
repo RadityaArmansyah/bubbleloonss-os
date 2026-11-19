@@ -16,8 +16,12 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QDateTime>
+#include <QTimeZone>
 #include <QDate>
 #include <QMessageBox>
+#include <QRandomGenerator>
+#include <QTimer>
+#include <QPaintEvent>
 #include <QEvent>
 #include <QVariantAnimation>
 #include <QStandardPaths>
@@ -769,6 +773,206 @@ private:
     bool m_updating = false;
 };
 
+
+
+
+class PS4ParticleWaveBackground : public QWidget {
+public:
+    explicit PS4ParticleWaveBackground(QWidget *parent) : QWidget(parent) {
+        setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        setAttribute(Qt::WA_NoSystemBackground, true);
+
+        // Inisialisasi partikel debu & kilau bintang (sparkles) seperti pada referensi
+        for (int i = 0; i < 165; ++i) {
+            m_dust.append({
+                QRandomGenerator::global()->generateDouble(),
+                QRandomGenerator::global()->generateDouble(),
+                0.75 + QRandomGenerator::global()->generateDouble() * 1.9,
+                0.00022 + QRandomGenerator::global()->generateDouble() * 0.0006,
+                (QRandomGenerator::global()->generateDouble() - 0.5) * 0.0003,
+                QRandomGenerator::global()->generateDouble() * 6.2831,
+                (i % 7 == 0) // 1 dari 7 partikel memiliki kilau bintang 4-sudut
+            });
+        }
+
+        auto *timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, [this]() {
+            m_phase += 0.020;
+            for (auto &d : m_dust) {
+                d.y -= d.vy;
+                d.x += d.vx + qSin(m_phase * 0.55 + d.seed) * 0.00016;
+                if (d.y < -0.04) {
+                    d.y = 1.04;
+                    d.x = QRandomGenerator::global()->generateDouble();
+                }
+                if (d.x < -0.04) d.x = 1.04;
+                if (d.x > 1.04) d.x = -0.04;
+            }
+            update();
+        });
+        timer->start(33); // ~30 FPS ringan
+    }
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *ev) override {
+        if (obj == parentWidget() && ev->type() == QEvent::Resize) {
+            setGeometry(parentWidget()->rect());
+            lower();
+        }
+        return QWidget::eventFilter(obj, ev);
+    }
+
+    void paintEvent(QPaintEvent *) override {
+        const qreal W = width();
+        const qreal H = height();
+        if (W <= 0 || H <= 0) return;
+
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+
+        // 1. Vignette atmosfer deep teal gelap agar tepi layar dalam & kontras
+        QRadialGradient bgVig(W * 0.52, H * 0.48, qMax(W, H) * 0.72);
+        bgVig.setColorAt(0.0, QColor(8, 52, 60, 75));
+        bgVig.setColorAt(0.55, QColor(5, 34, 42, 45));
+        bgVig.setColorAt(1.0, QColor(2, 18, 24, 90));
+        p.setPen(Qt::NoPen);
+        p.setBrush(bgVig);
+        p.drawRect(rect());
+
+        // Aktifkan Additive Blending agar lipatan partikel yang bertumpuk menyala cyan-putih terang
+        p.setCompositionMode(QPainter::CompositionMode_Plus);
+
+        // 2. Sorotan Volumetric Light Beam diagonal (kiri-atas menuju tengah-kanan seperti referensi)
+        p.save();
+        p.translate(W * (0.48 + 0.03 * qSin(m_phase * 0.4)), H * 0.34);
+        p.rotate(29.0);
+        QRadialGradient beamGrad(0, 0, W * 0.36);
+        beamGrad.setColorAt(0.0, QColor(45, 235, 245, 42));
+        beamGrad.setColorAt(0.45, QColor(20, 175, 205, 18));
+        beamGrad.setColorAt(1.0, QColor(0, 90, 110, 0));
+        p.setBrush(beamGrad);
+        p.drawEllipse(QPointF(0, 0), W * 0.36, H * 0.11);
+        p.restore();
+
+        // Kabut cahaya lembut di bagian tengah gelombang & kanan bawah
+        QRadialGradient coreGlow(W * 0.62, H * 0.47, W * 0.24);
+        coreGlow.setColorAt(0.0, QColor(90, 245, 255, 36));
+        coreGlow.setColorAt(0.5, QColor(18, 165, 195, 14));
+        coreGlow.setColorAt(1.0, QColor(0, 0, 0, 0));
+        p.setBrush(coreGlow);
+        p.drawEllipse(QPointF(W * 0.62, H * 0.47), W * 0.24, H * 0.16);
+
+        QRadialGradient lowerHaze(W * 0.78, H * 0.68, W * 0.28);
+        lowerHaze.setColorAt(0.0, QColor(16, 130, 165, 22));
+        lowerHaze.setColorAt(1.0, QColor(0, 0, 0, 0));
+        p.setBrush(lowerHaze);
+        p.drawEllipse(QPointF(W * 0.78, H * 0.68), W * 0.28, H * 0.18);
+
+        // 3. Pita Lipatan Partikel 3D Rapat (Folded Particle Cloth Mesh)
+        const int cols = 136;     // Kerapatan titik horizontal tinggi
+        const int strands = 14;   // 14 helai membentuk pita kain partikel berlipat
+        const qreal centerY = H * 0.47;
+        const qreal ampY = H * 0.11;
+
+        QVector<QVector<QPointF>> grid(strands, QVector<QPointF>(cols));
+        QVector<QVector<qreal>> foldIntensity(strands, QVector<qreal>(cols));
+
+        for (int s = 0; s < strands; ++s) {
+            qreal v = (strands > 1) ? (static_cast<qreal>(s) / (strands - 1) - 0.5) : 0.0; // -0.5 .. +0.5
+            for (int c = 0; c < cols; ++c) {
+                qreal u = static_cast<qreal>(c) / (cols - 1); // 0.0 .. 1.0
+
+                // X ikut terlipat secara horizontal agar membentuk gulungan/lipatan pita 3D yang dramatis
+                qreal foldX = qSin(u * 10.5 - m_phase * 1.15 + v * 3.8) * 18.0
+                            + qCos(u * 17.0 + m_phase * 0.8 - v * 2.4) * 9.0;
+                qreal x = -15.0 + u * (W + 30.0) + foldX;
+
+                // Y membentuk gelombang utama + kerutan lipatan pita
+                qreal mainWave = qSin(u * 4.8 - m_phase * 0.85) * ampY
+                               + qCos(u * 8.4 + m_phase * 0.65) * (ampY * 0.42);
+                qreal ribbonTwist = qSin(u * 6.2 + m_phase * 0.95 + v * 3.2) * (ampY * 0.68)
+                                  + qCos(u * 13.5 - m_phase * 1.1 + v * 4.5) * (ampY * 0.28);
+                qreal ribbonSpread = v * (H * 0.075) * qCos(u * 5.0 - m_phase * 0.7);
+
+                qreal y = centerY + mainWave + ribbonTwist + ribbonSpread;
+                grid[s][c] = QPointF(x, y);
+
+                // Intensitas cahaya lebih tinggi pada puncak lipatan (crest)
+                qreal crest = 0.5 + 0.5 * qSin(u * 13.5 - m_phase * 1.1 + v * 4.5);
+                foldIntensity[s][c] = crest;
+            }
+        }
+
+        // Gambar garis jaring mikro antar titik partikel agar pita tampak menyatu seperti kain cahaya
+        for (int s = 0; s < strands; ++s) {
+            for (int c = 0; c < cols - 1; ++c) {
+                qreal k = foldIntensity[s][c];
+                int aLine = static_cast<int>(8 + k * 24);
+                p.setPen(QPen(QColor(35, 225, 240, aLine), 0.65));
+                p.drawLine(grid[s][c], grid[s][c + 1]);
+
+                if (s < strands - 1 && (c % 2 == 0)) {
+                    p.drawLine(grid[s][c], grid[s + 1][c]);
+                }
+            }
+        }
+
+        // Gambar simpul-simpul titik cahaya (dengan additive glow bertumpuk di lipatan)
+        p.setPen(Qt::NoPen);
+        for (int s = 0; s < strands; ++s) {
+            for (int c = 0; c < cols; ++c) {
+                qreal k = foldIntensity[s][c];
+                qreal r = 0.75 + k * 1.15;
+                int aCore = static_cast<int>(38 + k * 95);
+
+                // Halo cyan lembut di sekitar partikel puncak lipatan
+                if (k > 0.72) {
+                    p.setBrush(QColor(25, 220, 245, 24));
+                    p.drawEllipse(grid[s][c], r * 2.6, r * 2.6);
+                }
+
+                // Inti partikel cyan terang -> putih es
+                QColor coreCol = (k > 0.80)
+                    ? QColor(210, 252, 255, aCore)
+                    : QColor(32, 228, 245, aCore);
+                p.setBrush(coreCol);
+                p.drawEllipse(grid[s][c], r, r);
+            }
+        }
+
+        // 4. Partikel debu & kilau bintang 4-sudut (sparkles) di area atas & bawah pita
+        for (const auto &d : m_dust) {
+            qreal px = d.x * W;
+            qreal py = d.y * H;
+            qreal twinkle = 0.45 + 0.55 * qSin(m_phase * 1.8 + d.seed);
+            int alpha = static_cast<int>(95 * twinkle);
+
+            if (d.sparkle) {
+                // Kilau bintang 4-sudut tajam seperti titik-titik terang pada gambar referensi
+                qreal arm = d.size * (2.2 + 1.1 * twinkle);
+                p.setPen(QPen(QColor(185, 250, 255, alpha), 0.85));
+                p.drawLine(QPointF(px - arm, py), QPointF(px + arm, py));
+                p.drawLine(QPointF(px, py - arm), QPointF(px, py + arm));
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(235, 255, 255, qMin(255, alpha + 45)));
+                p.drawEllipse(QPointF(px, py), d.size * 0.75, d.size * 0.75);
+            } else {
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(48, 225, 245, alpha));
+                p.drawEllipse(QPointF(px, py), d.size, d.size);
+            }
+        }
+    }
+
+private:
+    struct DustParticle {
+        qreal x, y, size, vy, vx, seed;
+        bool sparkle;
+    };
+    QList<DustParticle> m_dust;
+    qreal m_phase = 0.0;
+};
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
@@ -805,6 +1009,15 @@ MainWindow::MainWindow(QWidget *parent)
         }
     }
 
+
+
+
+
+    auto *ps4Bg = new PS4ParticleWaveBackground(this);
+    ps4Bg->setGeometry(this->rect());
+    ps4Bg->lower();
+    this->installEventFilter(ps4Bg);
+
 }
 
 QString MainWindow::formatRupiah(long long amount) const
@@ -816,7 +1029,7 @@ QString MainWindow::formatRupiah(long long amount) const
 void MainWindow::updateClock()
 {
     QLocale idLocale(QLocale::Indonesian, QLocale::Indonesia);
-    QDateTime now = QDateTime::currentDateTime();
+    QDateTime now = QDateTime::currentDateTimeUtc().toTimeZone(QTimeZone("Asia/Jakarta"));
     QString formatted = idLocale.toString(now, "dddd, dd MMMM yyyy • HH:mm:ss");
     if (!formatted.isEmpty()) {
         formatted[0] = formatted[0].toUpper();
