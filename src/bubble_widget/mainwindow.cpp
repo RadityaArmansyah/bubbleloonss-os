@@ -18,6 +18,8 @@
 #include <QDateTime>
 #include <QDate>
 #include <QMessageBox>
+#include <QEvent>
+#include <QVariantAnimation>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QFileDialog>
@@ -697,6 +699,76 @@ struct MonthlySummary {
     std::map<QString, long long> expenseByCategory;
 };
 
+
+
+class ButtonScaleMotion : public QObject {
+public:
+    explicit ButtonScaleMotion(QPushButton *btn, int expandPx = 3)
+        : QObject(btn), m_btn(btn), m_expand(expandPx)
+    {
+        m_anim = new QVariantAnimation(this);
+        m_anim->setDuration(170);
+        m_anim->setEasingCurve(QEasingCurve::OutCubic);
+        connect(m_anim, &QVariantAnimation::valueChanged, this, [this](const QVariant &v) {
+            m_t = v.toReal();
+            updateGeometryFrame();
+        });
+
+        btn->setAttribute(Qt::WA_Hover, true);
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->installEventFilter(this);
+    }
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *ev) override {
+        if (obj == m_btn) {
+            if (ev->type() == QEvent::Move || ev->type() == QEvent::Resize) {
+                if (!m_updating) {
+                    m_baseGeo = m_btn->geometry();
+                }
+            } else if (ev->type() == QEvent::Enter || ev->type() == QEvent::HoverEnter) {
+                if (m_baseGeo.isNull()) m_baseGeo = m_btn->geometry();
+                animateTo(1.0);
+            } else if (ev->type() == QEvent::Leave || ev->type() == QEvent::HoverLeave) {
+                animateTo(0.0);
+            } else if (ev->type() == QEvent::MouseButtonPress) {
+                animateTo(-0.35);
+            } else if (ev->type() == QEvent::MouseButtonRelease) {
+                animateTo(m_btn->underMouse() ? 1.0 : 0.0);
+            }
+        }
+        return QObject::eventFilter(obj, ev);
+    }
+
+private:
+    void animateTo(qreal target) {
+        m_anim->stop();
+        m_anim->setStartValue(m_t);
+        m_anim->setEndValue(target);
+        m_anim->start();
+    }
+
+    void updateGeometryFrame() {
+        if (m_baseGeo.isNull() || m_baseGeo.width() <= 0) return;
+        int d = qRound(m_expand * m_t);
+        m_updating = true;
+        m_btn->setGeometry(
+            m_baseGeo.x() - d,
+            m_baseGeo.y() - d,
+            m_baseGeo.width() + (d * 2),
+            m_baseGeo.height() + (d * 2)
+        );
+        m_updating = false;
+    }
+
+    QPushButton *m_btn = nullptr;
+    QVariantAnimation *m_anim = nullptr;
+    QRect m_baseGeo;
+    int m_expand = 3;
+    qreal m_t = 0.0;
+    bool m_updating = false;
+};
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
@@ -719,6 +791,20 @@ MainWindow::MainWindow(QWidget *parent)
     refreshTimer = new QTimer(this);
     connect(refreshTimer, &QTimer::timeout, this, &MainWindow::refreshData);
     refreshTimer->start(2000);
+
+
+
+
+    // Motion memperbesar halus khusus untuk tombol: + Catat Transaksi, Reset Bulan Ini, dan Kembali ke Floating Bubble
+    for (QPushButton *btn : this->findChildren<QPushButton *>()) {
+        QString txt = btn->text();
+        if (txt.contains("Catat Transaksi") ||
+            txt.contains("Reset Bulan Ini") ||
+            txt.contains("Kembali ke Floating Bubble")) {
+            new ButtonScaleMotion(btn, 3);
+        }
+    }
+
 }
 
 QString MainWindow::formatRupiah(long long amount) const
