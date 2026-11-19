@@ -73,16 +73,16 @@ HistoryPage::HistoryPage(QWidget *parent)
 
     setStyleSheet(R"(
         QLabel#histTitle {
-            color: #EAF2FF;
+            color: #F5DABF;
             font-size: 18px;
             font-weight: bold;
             background: transparent;
         }
 
         QPushButton#histBack {
-            background-color: rgba(255, 255, 255, 22);
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
+            background-color: rgba(9, 39, 37, 200);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
             border-radius: 15px;
             padding: 0px 14px;
             font-size: 12px;
@@ -90,22 +90,22 @@ HistoryPage::HistoryPage(QWidget *parent)
         }
 
         QPushButton#histBack:hover {
-            background-color: rgba(255, 255, 255, 38);
+            background-color: rgba(245, 218, 191, 35);
         }
 
         QPushButton#histTab {
-            background-color: rgba(255, 255, 255, 18);
-            color: rgba(234, 242, 255, 190);
-            border: 1px solid rgba(255, 255, 255, 40);
+            background-color: rgba(9, 39, 37, 175);
+            color: rgba(245, 218, 191, 200);
+            border: 1px solid rgba(245, 218, 191, 55);
             border-radius: 14px;
             font-size: 13px;
             font-weight: bold;
         }
 
         QPushButton#histTab:checked {
-            background-color: rgba(40, 120, 208, 230);
-            color: white;
-            border: 1px solid rgba(70, 150, 235, 255);
+            background-color: #6C151E;
+            color: #F5DABF;
+            border: 1px solid #F5DABF;
         }
 
         QScrollArea#histScroll {
@@ -139,20 +139,20 @@ HistoryPage::HistoryPage(QWidget *parent)
         }
 
         QFrame#histRow {
-            background-color: rgba(255, 255, 255, 18);
+            background-color: rgba(9, 39, 37, 175);
             border: 1px solid rgba(255, 255, 255, 36);
             border-radius: 16px;
         }
 
         QLabel#histCategory {
-            color: #EAF2FF;
+            color: #F5DABF;
             font-size: 13px;
             font-weight: bold;
             background: transparent;
         }
 
         QLabel#histNote {
-            color: rgba(234, 242, 255, 170);
+            color: rgba(245, 218, 191, 185);
             font-size: 12px;
             background: transparent;
         }
@@ -164,14 +164,14 @@ HistoryPage::HistoryPage(QWidget *parent)
         }
 
         QLabel#histIncome {
-            color: #7DE3A8;
+            color: #8EE4AF;
             font-size: 13px;
             font-weight: bold;
             background: transparent;
         }
 
         QLabel#histExpense {
-            color: #FF9A9A;
+            color: #F28B82;
             font-size: 13px;
             font-weight: bold;
             background: transparent;

@@ -120,9 +120,9 @@ void Bubble::contextMenuEvent(QContextMenuEvent *event)
 {
     QMenu menu(this);
     menu.setStyleSheet(
-        "QMenu { background-color: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 8px; padding: 4px; }"
+        "QMenu { background-color: #0F3D3A; color: #F5DABF; border: 1px solid #266A65; border-radius: 8px; padding: 4px; }"
         "QMenu::item { padding: 6px 14px; border-radius: 6px; }"
-        "QMenu::item:selected { background-color: #0284C7; }"
+        "QMenu::item:selected { background-color: #6C151E; color: #F5DABF; }"
     );
 
     QAction *actDesktop = menu.addAction("Buka Dashboard Desktop");

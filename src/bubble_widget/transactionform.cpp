@@ -78,35 +78,35 @@ TransactionForm::TransactionForm(QWidget *parent)
 
     setStyleSheet(R"(
         QLabel#formTitle {
-            color: #EAF2FF;
+            color: #F5DABF;
             font-size: 20px;
             font-weight: bold;
             background: transparent;
         }
 
         QLabel#formError {
-            color: #FF8A8A;
+            color: #F28B82;
             font-size: 12px;
             background: transparent;
         }
 
         QLineEdit#formInput {
-            background-color: rgba(255, 255, 255, 22);
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
+            background-color: rgba(9, 39, 37, 200);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
             border-radius: 14px;
             padding: 0px 14px;
             font-size: 14px;
         }
 
         QLineEdit#formInput:focus {
-            border: 1px solid rgba(70, 150, 235, 230);
+            border: 1px solid #881B26;
         }
 
         QComboBox#formCombo {
-            background-color: rgba(255, 255, 255, 22);
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
+            background-color: rgba(9, 39, 37, 200);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
             border-radius: 14px;
             padding: 0px 14px;
             font-size: 14px;
@@ -119,28 +119,28 @@ TransactionForm::TransactionForm(QWidget *parent)
 
         QComboBox#formCombo QAbstractItemView {
             background-color: #101A33;
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
-            selection-background-color: rgba(40, 120, 208, 230);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
+            selection-background-color: #6C151E;
             outline: 0;
         }
 
         QPushButton#formCancel {
-            background-color: rgba(255, 255, 255, 22);
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
+            background-color: rgba(9, 39, 37, 200);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
             border-radius: 16px;
             font-size: 13px;
             font-weight: bold;
         }
 
         QPushButton#formCancel:hover {
-            background-color: rgba(255, 255, 255, 38);
+            background-color: rgba(245, 218, 191, 35);
         }
 
         QPushButton#formSave {
-            background-color: rgba(40, 120, 208, 230);
-            color: white;
+            background-color: #6C151E;
+            color: #F5DABF;
             border: none;
             border-radius: 16px;
             font-size: 13px;
@@ -148,7 +148,7 @@ TransactionForm::TransactionForm(QWidget *parent)
         }
 
         QPushButton#formSave:hover {
-            background-color: rgba(70, 150, 235, 240);
+            background-color: #881B26;
         }
     )");
 

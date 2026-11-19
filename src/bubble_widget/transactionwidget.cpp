@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QFontDatabase>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QFrame>
@@ -21,7 +22,7 @@
 
 #include "../database/database.h"
 
-static const int PANEL_WIDTH = 320;
+static const int PANEL_WIDTH = 356;
 static const int PANEL_HEIGHT = 430;
 
 static const int SHADOW = 16;
@@ -55,8 +56,16 @@ TransactionWidget::TransactionWidget(QWidget *parent)
 
     QHBoxLayout *headerLayout = new QHBoxLayout();
 
-    QLabel *title = new QLabel("BUBBLELOONSS");
-    title->setObjectName("title");
+    int bFontId = QFontDatabase::addApplicationFont("/usr/local/share/bubbleloons/DisplayFont.ttf");
+    QString bFontFam = (bFontId != -1 && !QFontDatabase::applicationFontFamilies(bFontId).isEmpty())
+                           ? QFontDatabase::applicationFontFamilies(bFontId).at(0)
+                           : "Ubuntu Condensed";
+    QLabel *title = new QLabel("BUBBLELOONS-OS");
+    QFont bTitleFont(bFontFam, 20, QFont::Black);
+    bTitleFont.setStretch(QFont::Condensed);
+    bTitleFont.setLetterSpacing(QFont::AbsoluteSpacing, 1.0);
+    title->setFont(bTitleFont);
+    title->setStyleSheet("color: #F5DABF; background: transparent;");
 
     QPushButton *desktopButton = new QPushButton("⛶");
     desktopButton->setObjectName("closeButton");
@@ -96,15 +105,17 @@ TransactionWidget::TransactionWidget(QWidget *parent)
 
     setStyleSheet(R"(
         QLabel#title {
-            color: #EAF2FF;
-            font-size: 20px;
-            font-weight: bold;
+            font-family: 'Nortune', 'Anton', 'Impact', 'Bebas Neue', 'Ubuntu Condensed', sans-serif;
+            color: #F5DABF;
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: 1.2px;
             background: transparent;
         }
 
         QPushButton#closeButton {
-            background-color: rgba(40, 120, 208, 200);
-            color: white;
+            background-color: #6C151E;
+            color: #F5DABF;
             border: none;
             border-radius: 15px;
             font-size: 14px;
@@ -112,12 +123,12 @@ TransactionWidget::TransactionWidget(QWidget *parent)
         }
 
         QPushButton#closeButton:hover {
-            background-color: rgba(70, 150, 235, 230);
+            background-color: #881B26;
         }
 
         QPushButton#plusButton {
-            background-color: rgba(40, 120, 208, 230);
-            color: white;
+            background-color: #6C151E;
+            color: #F5DABF;
             border: none;
             border-radius: 15px;
             font-size: 18px;
@@ -125,12 +136,12 @@ TransactionWidget::TransactionWidget(QWidget *parent)
         }
 
         QPushButton#plusButton:hover {
-            background-color: rgba(70, 150, 235, 240);
+            background-color: #881B26;
         }
 
         QPushButton#recordButton {
-            background-color: rgba(40, 120, 208, 230);
-            color: white;
+            background-color: #6C151E;
+            color: #F5DABF;
             border: none;
             border-radius: 18px;
             font-size: 14px;
@@ -138,56 +149,56 @@ TransactionWidget::TransactionWidget(QWidget *parent)
         }
 
         QPushButton#recordButton:hover {
-            background-color: rgba(70, 150, 235, 240);
+            background-color: #881B26;
         }
 
         QPushButton#historyButton {
-            background-color: rgba(255, 255, 255, 22);
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
+            background-color: rgba(9, 39, 37, 200);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
             border-radius: 18px;
             font-size: 14px;
             font-weight: bold;
         }
 
         QPushButton#historyButton:hover {
-            background-color: rgba(255, 255, 255, 38);
+            background-color: rgba(245, 218, 191, 35);
         }
 
         QLabel#toast {
-            color: #7DE3A8;
+            color: #8EE4AF;
             font-size: 12px;
             background: transparent;
         }
 
         QFrame#balanceCard, QFrame#smallCard {
-            background-color: rgba(255, 255, 255, 18);
-            border: 1px solid rgba(255, 255, 255, 40);
+            background-color: rgba(9, 39, 37, 175);
+            border: 1px solid rgba(245, 218, 191, 55);
             border-radius: 20px;
         }
 
         QLabel#cardTitle {
-            color: rgba(234, 242, 255, 160);
+            color: rgba(245, 218, 191, 180);
             font-size: 12px;
             background: transparent;
         }
 
         QLabel#balanceValue {
-            color: #EAF2FF;
+            color: #F5DABF;
             font-size: 28px;
             font-weight: bold;
             background: transparent;
         }
 
         QLabel#incomeValue {
-            color: #7DE3A8;
+            color: #8EE4AF;
             font-size: 15px;
             font-weight: bold;
             background: transparent;
         }
 
         QLabel#expenseValue {
-            color: #FF9A9A;
+            color: #F28B82;
             font-size: 15px;
             font-weight: bold;
             background: transparent;
@@ -367,16 +378,8 @@ QWidget *TransactionWidget::buildDashboardPage()
 
 bool TransactionWidget::isFirstTime() const
 {
-   
     const vector<Transaction> all = getAllTransactions();
-
-    for (const Transaction &t : all) {
-        if (t.category == KATEGORI_SALDO_AWAL) {
-            return false;
-        }
-    }
-
-    return true;
+    return all.empty();
 }
 
 void TransactionWidget::onSaldoSubmitted(long long amount)
@@ -618,11 +621,11 @@ void TransactionWidget::paintEvent(QPaintEvent *event)
     }
 
     QLinearGradient glass(panel.topLeft(), panel.bottomRight());
-    glass.setColorAt(0.0, QColor(22, 34, 66, 225));
-    glass.setColorAt(1.0, QColor(8, 14, 32, 235));
+    glass.setColorAt(0.0, QColor(15, 61, 58, 242));
+    glass.setColorAt(1.0, QColor(9, 39, 37, 248));
 
     painter.setBrush(glass);
-    painter.setPen(QPen(QColor(255, 255, 255, 45), 1.2));
+    painter.setPen(QPen(QColor(245, 218, 191, 65), 1.2));
     painter.drawRoundedRect(panel, RADIUS, RADIUS);
 
     

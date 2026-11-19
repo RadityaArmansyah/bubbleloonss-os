@@ -13,6 +13,7 @@ bool openDatabase(const string& filename);
 void closeDatabase();
 
 // Menyimpan satu transaksi baru ke database
+bool deleteTransactionsByMonth(const std::string &yearMonth);
 bool addTransaction(const Transaction& t);
 
 // Mengambil semua transaksi

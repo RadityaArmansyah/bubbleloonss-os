@@ -53,46 +53,46 @@ SetupSaldo::SetupSaldo(QWidget *parent)
 
     setStyleSheet(R"(
         QLabel#setupTitle {
-            color: #EAF2FF;
+            color: #F5DABF;
             font-size: 22px;
             font-weight: bold;
             background: transparent;
         }
 
         QLabel#setupSubtitle {
-            color: rgba(234, 242, 255, 170);
+            color: rgba(245, 218, 191, 185);
             font-size: 13px;
             background: transparent;
         }
 
         QLabel#setupFieldLabel {
-            color: rgba(234, 242, 255, 200);
+            color: rgba(245, 218, 191, 215);
             font-size: 12px;
             background: transparent;
         }
 
         QLabel#setupError {
-            color: #FF8A8A;
+            color: #F28B82;
             font-size: 12px;
             background: transparent;
         }
 
         QLineEdit#setupInput {
-            background-color: rgba(255, 255, 255, 22);
-            color: #EAF2FF;
-            border: 1px solid rgba(255, 255, 255, 50);
+            background-color: rgba(9, 39, 37, 200);
+            color: #F5DABF;
+            border: 1px solid rgba(245, 218, 191, 70);
             border-radius: 14px;
             padding: 0px 14px;
             font-size: 15px;
         }
 
         QLineEdit#setupInput:focus {
-            border: 1px solid rgba(70, 150, 235, 230);
+            border: 1px solid #881B26;
         }
 
         QPushButton#setupSave {
-            background-color: rgba(40, 120, 208, 230);
-            color: white;
+            background-color: #6C151E;
+            color: #F5DABF;
             border: none;
             border-radius: 16px;
             font-size: 14px;
@@ -100,7 +100,7 @@ SetupSaldo::SetupSaldo(QWidget *parent)
         }
 
         QPushButton#setupSave:hover {
-            background-color: rgba(70, 150, 235, 240);
+            background-color: #881B26;
         }
     )");
 

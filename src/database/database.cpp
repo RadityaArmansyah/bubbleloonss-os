@@ -180,6 +180,49 @@ vector<CategoryTotal> getTotalByCategory() {
     return hasilAkhir;
 }
 
+
+bool deleteTransactionsByMonth(const string& yearMonth) {
+    if (db == nullptr || yearMonth.size() < 7) return false;
+    string year = yearMonth.substr(0, 4);   // contoh: "2026"
+    string month = yearMonth.substr(5, 2);  // contoh: "11"
+
+    static const char* monthAbbr[] = {
+        "", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+        "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+    };
+    static const char* monthEn[] = {
+        "", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    };
+    int mIdx = atoi(month.c_str());
+    string abbrId = (mIdx >= 1 && mIdx <= 12) ? monthAbbr[mIdx] : "";
+    string abbrEn = (mIdx >= 1 && mIdx <= 12) ? monthEn[mIdx] : "";
+
+    vector<Transaction> all = getAllTransactions();
+    const char* delSql = "DELETE FROM transactions WHERE id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, delSql, -1, &stmt, nullptr) != SQLITE_OK) {
+        return false;
+    }
+
+    for (const auto& t : all) {
+        bool matchYear = (t.date.find(year) != string::npos);
+        bool matchMonth = (t.date.find(year + "-" + month) != string::npos) ||
+                          (t.date.find("-" + month + "-") != string::npos) ||
+                          (t.date.find("/" + month + "/") != string::npos) ||
+                          (!abbrId.empty() && t.date.find(abbrId) != string::npos) ||
+                          (!abbrEn.empty() && t.date.find(abbrEn) != string::npos);
+        if (matchYear && matchMonth) {
+            sqlite3_bind_int(stmt, 1, t.id);
+            sqlite3_step(stmt);
+            sqlite3_reset(stmt);
+        }
+    }
+
+    sqlite3_finalize(stmt);
+    return true;
+}
+
 string getDatabasePath() {
     const char* home = getenv("HOME");
     if (home == nullptr) {
