@@ -223,6 +223,33 @@ bool deleteTransactionsByMonth(const string& yearMonth) {
     return true;
 }
 
+
+bool deleteTransactionById(int id) {
+    if (!db) return false;
+    const char* sql = "DELETE FROM transactions WHERE id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(stmt, 1, id);
+    bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
+    sqlite3_finalize(stmt);
+    return ok;
+}
+
+bool updateTransactionById(int id, const string& type, const string& category, long long amount, const string& note) {
+    if (!db) return false;
+    const char* sql = "UPDATE transactions SET type = ?, category = ?, amount = ?, note = ? WHERE id = ?;";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(stmt, 1, type.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 2, category.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int64(stmt, 3, amount);
+    sqlite3_bind_text(stmt, 4, note.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(stmt, 5, id);
+    bool ok = (sqlite3_step(stmt) == SQLITE_DONE);
+    sqlite3_finalize(stmt);
+    return ok;
+}
+
 string getDatabasePath() {
     const char* home = getenv("HOME");
     if (home == nullptr) {

@@ -3,3 +3,9 @@
 bubbleloons_db
 /app
 src/bubble_widget/build/
+
+# Ignore Cubic build workspace, ISO images, and Debian packages
+cubic*/
+*.iso
+*.deb
+*.md5

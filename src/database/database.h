@@ -15,6 +15,9 @@ void closeDatabase();
 // Menyimpan satu transaksi baru ke database
 bool deleteTransactionsByMonth(const std::string &yearMonth);
 bool addTransaction(const Transaction& t);
+bool deleteTransactionById(int id);
+bool updateTransactionById(int id, const string& type, const string& category, long long amount, const string& note);
+
 
 // Mengambil semua transaksi
 vector<Transaction> getAllTransactions();

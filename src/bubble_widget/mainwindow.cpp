@@ -19,6 +19,15 @@
 #include <QTimeZone>
 #include <QDate>
 #include <QMessageBox>
+#include <QToolTip>
+#include <QInputDialog>
+#include <QFileInfo>
+#include <QKeySequence>
+#include <QShortcut>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QDialog>
+#include <QMenu>
 #include <QRandomGenerator>
 #include <QTimer>
 #include <QPaintEvent>
@@ -286,8 +295,20 @@ protected:
             if (m_hoveredIndex != -1) {
                 // Mulai counter persentase tengah dari 0% menuju persentase target
                 m_centerPctAnim = 0.0;
+            } else {
+                QToolTip::hideText();
             }
             setCursor(m_hoveredIndex != -1 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+        }
+
+        if (m_hoveredIndex >= 0 && m_hoveredIndex < static_cast<int>(m_slices.size())) {
+            const auto &sl = m_slices[m_hoveredIndex];
+            QLocale idLoc(QLocale::Indonesian, QLocale::Indonesia);
+            QString tip = QString("%1\nRp %2 (%3%)")
+                              .arg(sl.name,
+                                   idLoc.toString(sl.amount),
+                                   QString::number(sl.percentage, 'f', 1));
+            QToolTip::showText(event->globalPosition().toPoint(), tip, this);
         }
     }
 
@@ -296,6 +317,7 @@ protected:
             m_hoveredIndex = -1;
             setCursor(Qt::ArrowCursor);
         }
+        QToolTip::hideText();
     }
 
     void paintEvent(QPaintEvent *) override {
@@ -1018,6 +1040,31 @@ MainWindow::MainWindow(QWidget *parent)
     ps4Bg->lower();
     this->installEventFilter(ps4Bg);
 
+
+    // Keyboard Shortcuts: Enter untuk simpan transaksi, Esc untuk kembali ke Floating Bubble
+    for (QLineEdit *le : this->findChildren<QLineEdit *>()) {
+        if (le->placeholderText().contains("Nominal") || le->placeholderText().contains("Catatan transaksi")) {
+            connect(le, &QLineEdit::returnPressed, this, [this]() {
+                for (QPushButton *b : this->findChildren<QPushButton *>()) {
+                    if (b->text().contains("Catat Transaksi")) {
+                        b->click();
+                        break;
+                    }
+                }
+            });
+        }
+    }
+
+    auto *escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    connect(escShortcut, &QShortcut::activated, this, [this]() {
+        for (QPushButton *b : this->findChildren<QPushButton *>()) {
+            if (b->text().contains("Kembali ke Floating Bubble")) {
+                b->click();
+                break;
+            }
+        }
+    });
+
 }
 
 QString MainWindow::formatRupiah(long long amount) const
@@ -1265,6 +1312,8 @@ void MainWindow::setupUi()
     cardsLayout->addWidget(createCard("SALDO AKTIF (KESELURUHAN)", "#F5DABF", &lblBalance));
     cardsLayout->addWidget(createCard("PEMASUKAN (PERIODE TERPILIH)", "#8EE4AF", &lblIncome));
     cardsLayout->addWidget(createCard("PENGELUARAN (PERIODE TERPILIH)", "#F28B82", &lblExpense));
+
+
     mainLayout->addLayout(cardsLayout);
 
     // Quick Input Bar
@@ -1362,6 +1411,25 @@ void MainWindow::setupUi()
 
     cmbFilterType = new SmoothComboBox();
     cmbFilterType->addItem("Semua Tipe", "all");
+
+    QComboBox *cmbSortTx = new QComboBox();
+    cmbSortTx->setObjectName("cmbSortTx");
+    cmbSortTx->addItem("Urut: Terbaru", "newest");
+    cmbSortTx->addItem("Urut: Terlama", "oldest");
+    cmbSortTx->addItem("Urut: Nominal Terbesar", "amount_desc");
+    cmbSortTx->addItem("Urut: Nominal Terkecil", "amount_asc");
+    cmbSortTx->setMinimumWidth(175);
+    // Pasang cmbSortTx ke layout baris yang memuat cmbFilterType
+    for (QHBoxLayout *hl : this->findChildren<QHBoxLayout *>()) {
+        if (hl->indexOf(cmbFilterType) >= 0) {
+            hl->addWidget(cmbSortTx);
+            break;
+        }
+    }
+    connect(cmbSortTx, &QComboBox::currentIndexChanged, this, [this](int) {
+        refreshData();
+    });
+
     cmbFilterType->addItem("Pemasukan", "masuk");
     cmbFilterType->addItem("Pengeluaran", "keluar");
     connect(cmbFilterType, &QComboBox::currentIndexChanged, this, &MainWindow::onFilterChanged);
@@ -1384,6 +1452,123 @@ void MainWindow::setupUi()
     tblTransactions->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tblTransactions->setAlternatingRowColors(true);
     txLayout->addWidget(tblTransactions);
+
+    tblTransactions->setContextMenuPolicy(Qt::CustomContextMenu);
+    tblTransactions->setToolTip("Klik kanan atau klik ganda pada baris untuk mengedit / menghapus transaksi");
+
+    auto openEditRowDialog = [this](int row) {
+        if (row < 0 || row >= tblTransactions->rowCount()) return;
+        QTableWidgetItem *it = tblTransactions->item(row, 0);
+        if (!it) return;
+
+        int txId = it->data(Qt::UserRole).toInt();
+        QString curType = it->data(Qt::UserRole + 1).toString();
+        QString curCat  = it->data(Qt::UserRole + 2).toString();
+        qlonglong curAmt = it->data(Qt::UserRole + 3).toLongLong();
+        QString curNote = it->data(Qt::UserRole + 4).toString();
+
+        QDialog dlg(this);
+        dlg.setWindowTitle("Edit Transaksi");
+        dlg.setMinimumWidth(360);
+        dlg.setStyleSheet(
+            "QDialog { background-color: #0D3B38; color: #F5DABF; }"
+            "QLabel { color: #F5DABF; font-weight: 600; }"
+            "QComboBox, QLineEdit { background-color: #092927; color: #FFFFFF; border: 1px solid #2A756F; border-radius: 8px; padding: 6px 10px; }"
+            "QPushButton { background-color: #8C2D2D; color: #F5DABF; border: 1px solid #D9A88F; border-radius: 10px; padding: 6px 14px; font-weight: 700; }"
+            "QPushButton:hover { background-color: #A83838; }"
+        );
+
+        QFormLayout *form = new QFormLayout(&dlg);
+        QComboBox *editType = new QComboBox(&dlg);
+        editType->addItem("Pengeluaran (-)", "expense");
+        editType->addItem("Pemasukan (+)", "income");
+        editType->setCurrentIndex(curType == "income" ? 1 : 0);
+
+        QComboBox *editCat = new QComboBox(&dlg);
+        auto fillCats = [editCat](bool income) {
+            editCat->clear();
+            if (income) {
+                editCat->addItems({"Gaji", "Bonus", "Uang Saku", "Freelance", "Investasi", "Lainnya"});
+            } else {
+                editCat->addItems({"Makanan", "Minuman", "Transportasi", "Belanja", "Tagihan", "Hiburan", "Kesehatan", "Pendidikan", "Lainnya"});
+            }
+        };
+        fillCats(curType == "income");
+        int catIdx = editCat->findText(curCat);
+        if (catIdx >= 0) editCat->setCurrentIndex(catIdx);
+        else { editCat->addItem(curCat); editCat->setCurrentText(curCat); }
+
+        connect(editType, &QComboBox::currentIndexChanged, &dlg, [editType, fillCats](int) {
+            fillCats(editType->currentData().toString() == "income");
+        });
+
+        QLineEdit *editAmt = new QLineEdit(QString::number(curAmt), &dlg);
+        QLineEdit *editNote = new QLineEdit(curNote, &dlg);
+
+        form->addRow("Tipe:", editType);
+        form->addRow("Kategori:", editCat);
+        form->addRow("Nominal (Rp):", editAmt);
+        form->addRow("Catatan:", editNote);
+
+        QDialogButtonBox *btns = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dlg);
+        btns->button(QDialogButtonBox::Save)->setText("Simpan Perubahan");
+        btns->button(QDialogButtonBox::Cancel)->setText("Batal");
+        connect(btns, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        connect(btns, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        form->addRow(btns);
+
+        if (dlg.exec() == QDialog::Accepted) {
+            QString cleanAmt = editAmt->text().remove('.').remove(',').trimmed();
+            bool ok = false;
+            long long newAmt = cleanAmt.toLongLong(&ok);
+            if (!ok || newAmt <= 0) {
+                QMessageBox::warning(this, "Nominal Tidak Valid", "Masukkan nominal angka lebih dari 0.");
+                return;
+            }
+            if (updateTransactionById(txId,
+                                      editType->currentData().toString().toStdString(),
+                                      editCat->currentText().toStdString(),
+                                      newAmt,
+                                      editNote->text().trimmed().toStdString())) {
+                refreshData();
+            }
+        }
+    };
+
+    connect(tblTransactions, &QTableWidget::cellDoubleClicked, this, [openEditRowDialog](int row, int) {
+        openEditRowDialog(row);
+    });
+
+    connect(tblTransactions, &QTableWidget::customContextMenuRequested, this, [this, openEditRowDialog](const QPoint &pos) {
+        QTableWidgetItem *item = tblTransactions->itemAt(pos);
+        if (!item) return;
+        int row = item->row();
+        QTableWidgetItem *idItem = tblTransactions->item(row, 0);
+        if (!idItem) return;
+        int txId = idItem->data(Qt::UserRole).toInt();
+
+        QMenu menu(this);
+        menu.setStyleSheet(
+            "QMenu { background-color: #0D3B38; color: #F5DABF; border: 1px solid #F5DABF; border-radius: 8px; padding: 4px; }"
+            "QMenu::item { padding: 6px 16px; border-radius: 6px; }"
+            "QMenu::item:selected { background-color: #8C2D2D; color: #FFFFFF; }"
+        );
+        QAction *actEdit = menu.addAction("✏️  Edit Transaksi Ini");
+        QAction *actDel  = menu.addAction("🗑️  Hapus Transaksi Ini");
+
+        QAction *chosen = menu.exec(tblTransactions->viewport()->mapToGlobal(pos));
+        if (chosen == actEdit) {
+            openEditRowDialog(row);
+        } else if (chosen == actDel) {
+            auto reply = QMessageBox::question(this, "Hapus Transaksi",
+                "Yakin ingin menghapus baris transaksi ini secara permanen?",
+                QMessageBox::Yes | QMessageBox::No);
+            if (reply == QMessageBox::Yes && deleteTransactionById(txId)) {
+                refreshData();
+            }
+        }
+    });
+
 
     // Tab 2: Catatan Rekap Hasil Pengeluaran Setiap Bulan (Dikelompokkan per Bulan + Accordion Slide-Down)
     QWidget *tabRecap = new QWidget();
@@ -1422,7 +1607,55 @@ void MainWindow::setupUi()
 
     recapTopRow->addWidget(lblRecapInfo);
     recapTopRow->addStretch();
+    QPushButton *btnBackupDb = new QPushButton("💾 Backup DB");
+    btnBackupDb->setCursor(Qt::PointingHandCursor);
+    btnBackupDb->setFixedHeight(32);
+    btnBackupDb->setStyleSheet(btnExportExcel->styleSheet());
+
+    QPushButton *btnRestoreDb = new QPushButton("📂 Restore DB");
+    btnRestoreDb->setCursor(Qt::PointingHandCursor);
+    btnRestoreDb->setFixedHeight(32);
+    btnRestoreDb->setStyleSheet(btnExportExcel->styleSheet());
+
+    recapTopRow->addWidget(btnBackupDb);
+    recapTopRow->addWidget(btnRestoreDb);
     recapTopRow->addWidget(btnExportExcel);
+
+    connect(btnBackupDb, &QPushButton::clicked, this, [this]() {
+        QString srcPath = QString::fromStdString(getDatabasePath());
+        QString defaultName = QDir::homePath() + "/bubbleloons_backup_" + QDate::currentDate().toString("yyyy-MM-dd") + ".db";
+        QString dstPath = QFileDialog::getSaveFileName(this, "Simpan Backup Database Bubbleloons-OS", defaultName, "SQLite Database (*.db);;All Files (*)");
+        if (dstPath.isEmpty()) return;
+        if (QFile::exists(dstPath)) QFile::remove(dstPath);
+        if (QFile::copy(srcPath, dstPath)) {
+            QMessageBox::information(this, "Backup Berhasil", "Database berhasil dicadangkan ke:\n" + dstPath);
+        } else {
+            QMessageBox::warning(this, "Backup Gagal", "Gagal menyalin file database dari " + srcPath);
+        }
+    });
+
+    connect(btnRestoreDb, &QPushButton::clicked, this, [this]() {
+        QString pickPath = QFileDialog::getOpenFileName(this, "Pilih File Backup Database (.db)", QDir::homePath(), "SQLite Database (*.db);;All Files (*)");
+        if (pickPath.isEmpty()) return;
+        auto confirm = QMessageBox::question(this, "Konfirmasi Restore Database",
+            "Data transaksi saat ini akan digantikan dengan isi file backup:\n" + pickPath + "\n\nLanjutkan?",
+            QMessageBox::Yes | QMessageBox::No);
+        if (confirm != QMessageBox::Yes) return;
+
+        QString dbPath = QString::fromStdString(getDatabasePath());
+        closeDatabase();
+        QFile::remove(dbPath);
+        bool copied = QFile::copy(pickPath, dbPath);
+        openDatabase(dbPath.toStdString());
+        refreshData();
+
+        if (copied) {
+            QMessageBox::information(this, "Restore Berhasil", "Database berhasil dipulihkan dan dashboard telah diperbarui.");
+        } else {
+            QMessageBox::warning(this, "Restore Gagal", "Gagal memulihkan file database.");
+        }
+    });
+
     recapLayout->addLayout(recapTopRow);
 
     QScrollArea *recapScroll = new QScrollArea();
@@ -1708,6 +1941,23 @@ void MainWindow::refreshData()
     lblExpense->setText(formatRupiah(periodExpense));
 
     // Isi Tabel Riwayat Transaksi (dengan Hari, Tanggal, Bulan, Tahun)
+    // Terapkan urutan sesuai pilihan cmbSortTx
+    if (QComboBox *sortBox = this->findChild<QComboBox *>("cmbSortTx")) {
+        QString mode = sortBox->currentData().toString();
+        if (mode == "oldest") {
+            std::reverse(filtered.begin(), filtered.end());
+        } else if (mode == "amount_desc") {
+            std::stable_sort(filtered.begin(), filtered.end(), [](const Transaction &a, const Transaction &b) {
+                return a.amount > b.amount;
+            });
+        } else if (mode == "amount_asc") {
+            std::stable_sort(filtered.begin(), filtered.end(), [](const Transaction &a, const Transaction &b) {
+                return a.amount < b.amount;
+            });
+        }
+    }
+
+
     tblTransactions->setRowCount(static_cast<int>(filtered.size()));
     for (int i = 0; i < static_cast<int>(filtered.size()); ++i) {
         const auto &tx = filtered[i];
@@ -1723,6 +1973,11 @@ void MainWindow::refreshData()
         }
 
         QTableWidgetItem *itemDate = new QTableWidgetItem(displayDate);
+        itemDate->setData(Qt::UserRole, tx.id);
+        itemDate->setData(Qt::UserRole + 1, isIncome ? "income" : "expense");
+        itemDate->setData(Qt::UserRole + 2, QString::fromStdString(tx.category));
+        itemDate->setData(Qt::UserRole + 3, static_cast<qlonglong>(tx.amount));
+        itemDate->setData(Qt::UserRole + 4, QString::fromStdString(tx.note));
         QTableWidgetItem *itemType = new QTableWidgetItem(isIncome ? "Pemasukan" : "Pengeluaran");
         itemType->setForeground(QColor(isIncome ? "#8EE4AF" : "#F28B82"));
 
