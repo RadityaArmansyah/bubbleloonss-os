@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Bubbleloons OS
+Comment=Sistem Pencatat Keuangan Kilat
+Exec=/opt/bubbleloons-app/build/BubbleloonsApp
+Icon=/usr/share/pixmaps/ubuntu-logo-icon.png
+Terminal=false
+Categories=Utility;Office;Finance;
